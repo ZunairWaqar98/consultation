@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GlobalPath Flowchart Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Mermaid JS for rendering diagrams -->
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({ startOnLoad: true, theme: 'default' });
+    </script>
+    <style>
+        .diagram-container {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+            overflow-x: auto;
+            text-align: center;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-8 font-sans">
+
+    <div class="max-w-5xl mx-auto">
+        <h1 class="text-3xl font-bold text-gray-800 mb-2">GlobalPath Visas Diagram Generator</h1>
+        <p class="text-gray-600 mb-8">Review the diagrams below and click "Download PNG" to save them.</p>
+
+        <!-- Diagram 1: User Journey -->
+        <div class="mb-12">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-gray-700">1. User Journey Flowchart</h2>
+                <button onclick="downloadSVG('journey-diagram', 'user_journey_flowchart.png')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded shadow transition">
+                    <i class="fa-solid fa-download"></i> Download PNG
+                </button>
+            </div>
+            <div id="journey-diagram" class="diagram-container">
+                <pre class="mermaid">
+graph TD
+    Start((User Lands on Site)) --> Init[Load index.html]
+    Init --> Default[Display 'Home' View]
+    
+    %% Navigation Interaction
+    Default --> Nav{User Navigation}
+    
+    Nav -->|Click 'Services'| ShowServices[Hide Current / Show 'Services' Div]
+    Nav -->|Click 'Process'| ShowProcess[Hide Current / Show 'Process' Div]
+    Nav -->|Click 'Stories'| ShowStories[Hide Current / Show 'Stories' Div]
+    Nav -->|Click 'Home' / Logo| ShowHome[Hide Current / Show 'Home' Div]
+    
+    %% CTA Interaction
+    Nav -->|Click 'Free Assessment' CTA| ShowContact[Hide Current / Show 'Contact' Div]
+    
+    %% Form Logic
+    ShowContact --> FillForm[User Fills Consultation Form]
+    FillForm --> Submit{Click 'Book Appointment'}
+    
+    Submit -->|Validation Error| FillForm
+    Submit -->|Validation Success| JSLogic[JavaScript Processing]
+    
+    subgraph "Contact Form Logic"
+    JSLogic --> GatherData[Get Values: Name, Phone, City, Visa Type]
+    GatherData --> FormatBody[Format Email Body Text]
+    FormatBody --> OpenMail[Trigger window.location.href = mailto:...]
+    end
+    
+    OpenMail --> EmailClient[Open User's Default Email App]
+    EmailClient --> End((User Hits Send))
+                </pre>
+            </div>
+        </div>
+
+        <!-- Diagram 2: Component Structure -->
+        <div class="mb-12">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-gray-700">2. Component Structure (UML)</h2>
+                <button onclick="downloadSVG('component-diagram', 'component_structure_uml.png')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded shadow transition">
+                    Download PNG
+                </button>
+            </div>
+            <div id="component-diagram" class="diagram-container">
+                <pre class="mermaid">
+classDiagram
+    class Window {
+        +scrollTo(x, y)
+        +location.href
+    }
+
+    class Application {
+        +index.html
+        +Tailwind Config
+        +Custom Styles
+    }
+
+    class Navigation {
+        +Desktop Menu
+        +Mobile Menu (Hidden/Visible)
+        +navigateTo(pageId)
+    }
+
+    class Views {
+        +Home (#home)
+        +Services (#services)
+        +Process (#process)
+        +Stories (#stories)
+        +Contact (#contact)
+        --
+        +CSS: .page-content (display:none)
+        +CSS: .active (display:block)
+    }
+
+    class ContactForm {
+        +Input: Name
+        +Input: Email
+        +Input: Phone
+        +Select: City
+        +Select: Visa Type
+        +Button: Submit
+        +handleFormSubmit(event)
+    }
+
+    Application *-- Navigation
+    Application *-- Views
+    Views *-- ContactForm
+    Navigation --> Views : Toggles .active class
+    ContactForm --> Window : Triggers mailto action
+                </pre>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Script to handle PNG Download -->
+    <script>
+        function downloadSVG(containerId, filename) {
+            const container = document.getElementById(containerId);
+            const svgElement = container.querySelector('svg');
+            
+            if (!svgElement) {
+                alert('Diagram is still loading. Please wait a moment and try again.');
+                return;
+            }
+
+            // Get the SVG data
+            const serializer = new XMLSerializer();
+            const source = serializer.serializeToString(svgElement);
+
+            // Add namespaces
+            if(!source.match(/^<svg[^>]+xmlns="http\:\/\/www\.w3\.org\/2000\/svg"/)){
+                source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+            }
+            if(!source.match(/^<svg[^>]+"http\:\/\/www\.w3\.org\/1999\/xlink"/)){
+                source.replace(/^<svg/, '<svg xmlns:xlink="http://www.w3.org/1999/xlink"');
+            }
+
+            // Create a canvas
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Get dimensions from SVG
+            const svgRect = svgElement.getBoundingClientRect();
+            // Scale up for better resolution (2x)
+            const scaleFactor = 2;
+            canvas.width = svgRect.width * scaleFactor;
+            canvas.height = svgRect.height * scaleFactor;
+
+            const img = new Image();
+            img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(source);
+
+            img.onload = function() {
+                // Draw white background first (PNGs support transparency, but diagrams look better on white)
+                ctx.fillStyle = "white";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Draw the image scaled
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                // Trigger download
+                const a = document.createElement('a');
+                a.download = filename;
+                a.href = canvas.toDataURL('image/png');
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            };
+        }
+    </script>
+</body>
+</html>
